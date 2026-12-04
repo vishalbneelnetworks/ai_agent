@@ -1,5 +1,5 @@
 import { WebSocketServer } from "ws";
-import type { Agent } from "../agent/agent.type.js";
+import type { Agent } from "../types/index.js";
 
 const providerErrorReply =
   "Sorry, I’m unable to respond right now. Please try again.";

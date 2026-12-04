@@ -1,16 +1,14 @@
 import { pipeline } from "@huggingface/transformers";
+import { DEFAULT_EMBEDDING_MODEL } from "../config/index.js";
+import type { EmbeddingProvider } from "../types/index.js";
 
-export const DEFAULT_EMBEDDING_MODEL =
-  "onnx-community/all-MiniLM-L6-v2-ONNX";
+export { DEFAULT_EMBEDDING_MODEL } from "../config/index.js";
+
 export const EMBEDDING_DIMENSIONS = 384;
 
-export interface EmbeddingProvider {
-  embed(text: string): Promise<number[]>;
-  model: string;
-}
-
-export function createHuggingFaceEmbeddings(): EmbeddingProvider {
-  const model = process.env.HF_EMBEDDING_MODEL ?? DEFAULT_EMBEDDING_MODEL;
+export function createHuggingFaceEmbeddings(
+  model = DEFAULT_EMBEDDING_MODEL,
+): EmbeddingProvider {
   const extractorPromise = pipeline("feature-extraction", model);
 
   return {

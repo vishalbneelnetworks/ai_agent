@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import { openRagDatabase } from "../../src/db/pglite.js";
 import { getIndexedDocument } from "../../src/db/rag-repository.js";
 import { buildRagIndex } from "../../src/rag/indexer.js";
-import type { EmbeddingProvider } from "../../src/rag/embeddings.js";
+import type { EmbeddingProvider } from "../../src/types/index.js";
 
 function testEmbeddings(
   model: string,
@@ -29,8 +29,6 @@ function testEmbeddings(
 describe("RAG index lifecycle", () => {
   it("reuses unchanged indexes and rebuilds changed documents or models", async () => {
     const dataDirectory = await mkdtemp(path.join(os.tmpdir(), "rag-index-"));
-    const previousDataDirectory = process.env.PGLITE_DATA_DIR;
-    process.env.PGLITE_DATA_DIR = dataDirectory;
 
     try {
       const document = {
@@ -45,6 +43,7 @@ describe("RAG index lifecycle", () => {
         testEmbeddings("model-1", () => {
           embedCount += 1;
         }),
+        dataDirectory,
       );
       await database.close();
       assert.equal(embedCount, 1);
@@ -54,6 +53,7 @@ describe("RAG index lifecycle", () => {
         testEmbeddings("model-1", () => {
           embedCount += 1;
         }),
+        dataDirectory,
       );
       assert.equal(embedCount, 1);
       await database.close();
@@ -63,6 +63,7 @@ describe("RAG index lifecycle", () => {
         testEmbeddings("model-1", () => {
           embedCount += 1;
         }),
+        dataDirectory,
       );
       assert.equal(embedCount, 2);
       await database.close();
@@ -72,6 +73,7 @@ describe("RAG index lifecycle", () => {
         testEmbeddings("model-2", () => {
           embedCount += 1;
         }),
+        dataDirectory,
       );
       assert.equal(embedCount, 3);
       const indexedDocument = await getIndexedDocument(database);
@@ -83,19 +85,12 @@ describe("RAG index lifecycle", () => {
       });
       await database.close();
     } finally {
-      if (previousDataDirectory === undefined) {
-        delete process.env.PGLITE_DATA_DIR;
-      } else {
-        process.env.PGLITE_DATA_DIR = previousDataDirectory;
-      }
       await rm(dataDirectory, { recursive: true, force: true });
     }
   });
 
   it("keeps the previous index when rebuilding fails", async () => {
     const dataDirectory = await mkdtemp(path.join(os.tmpdir(), "rag-index-"));
-    const previousDataDirectory = process.env.PGLITE_DATA_DIR;
-    process.env.PGLITE_DATA_DIR = dataDirectory;
 
     try {
       const document = {
@@ -106,6 +101,7 @@ describe("RAG index lifecycle", () => {
       let database = await buildRagIndex(
         document,
         testEmbeddings("model-1", () => {}),
+        dataDirectory,
       );
       await database.close();
 
@@ -113,20 +109,16 @@ describe("RAG index lifecycle", () => {
         buildRagIndex(
           { ...document, content: "Updated policy.", contentHash: "updated" },
           testEmbeddings("model-1", () => {}, true),
+          dataDirectory,
         ),
         /embedding failed/,
       );
 
-      database = await openRagDatabase();
+      database = await openRagDatabase(dataDirectory);
       const indexedDocument = await getIndexedDocument(database);
       assert.equal(indexedDocument?.contentHash, "original");
       await database.close();
     } finally {
-      if (previousDataDirectory === undefined) {
-        delete process.env.PGLITE_DATA_DIR;
-      } else {
-        process.env.PGLITE_DATA_DIR = previousDataDirectory;
-      }
       await rm(dataDirectory, { recursive: true, force: true });
     }
   });

@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import WebSocket from "ws";
 
 import { startWebSocketServer } from "../../src/communication/websocket.js";
-import type { Agent } from "../../src/agent/agent.js";
+import type { Agent } from "../../src/types/index.js";
 
 async function connect(
   port: number,

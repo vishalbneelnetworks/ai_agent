@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-
 import { createLangChainAgentFromModel } from "../../src/agent/langchain-agent.js";
-import type { ChatModel } from "../../src/agent/langchain-graph.js";
+import type { AgentPrompts, ChatModel } from "../../src/types/index.js";
 
 function fakeModel(
   onInvoke: (prompt: string) => string,
@@ -18,6 +17,30 @@ function fakeModel(
 }
 
 describe("LangChain agent", () => {
+  it("uses deployment-specific prompts", async () => {
+    const prompts: AgentPrompts = {
+      system: "You are a clinic assistant.",
+      greeting: "Greet the patient.",
+      emptyMessageReply: "Please describe your concern.",
+      task: (message, context) =>
+        `Clinic context: ${context ?? "none"}\nQuestion: ${message}`,
+    };
+    const model = fakeModel((prompt) => {
+      assert.match(prompt, /clinic assistant/i);
+      if (prompt.includes("Question:")) {
+        assert.match(prompt, /What are your hours/i);
+      }
+      return "The clinic is open today.";
+    });
+    const agent = createLangChainAgentFromModel(model, undefined, prompts);
+
+    assert.equal(
+      await agent.replyToMessage("What are your hours?"),
+      "The clinic is open today.",
+    );
+    assert.equal(await agent.sendInitialMessage(), "The clinic is open today.");
+  });
+
   it("uses retrieved chunks for context-based responses", async () => {
     const model = fakeModel((prompt) => {
       assert.match(prompt, /when document context is provided/i);
@@ -135,11 +158,14 @@ describe("LangChain agent", () => {
   });
 
   it("propagates retrieval failures to the transport boundary", async () => {
-    const agent = createLangChainAgentFromModel(fakeModel(() => "unused"), {
-      async retrieve() {
-        throw new Error("retrieval failed");
+    const agent = createLangChainAgentFromModel(
+      fakeModel(() => "unused"),
+      {
+        async retrieve() {
+          throw new Error("retrieval failed");
+        },
       },
-    });
+    );
 
     await assert.rejects(
       agent.replyToMessage("What is the return policy?"),

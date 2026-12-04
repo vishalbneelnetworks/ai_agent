@@ -1,4 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { DEFAULT_PGLITE_DATA_DIRECTORY } from "../config/index.js";
 import { openRagDatabase } from "../db/pglite.js";
 import {
   getIndexedDocument,
@@ -8,15 +9,16 @@ import {
 import { chunkDocument } from "./chunker.js";
 import {
   createHuggingFaceEmbeddings,
-  type EmbeddingProvider,
-} from "./embeddings.js";
+} from "./embedding-provider.js";
 import type { LoadedDocument } from "./document-loader.js";
+import type { EmbeddingProvider } from "../types/index.js";
 
 export async function buildRagIndex(
   document: LoadedDocument,
   embeddings: EmbeddingProvider = createHuggingFaceEmbeddings(),
+  dataDirectory = DEFAULT_PGLITE_DATA_DIRECTORY,
 ): Promise<PGlite> {
-  const database = await openRagDatabase();
+  const database = await openRagDatabase(dataDirectory);
 
   try {
     await initializeRagSchema(database);

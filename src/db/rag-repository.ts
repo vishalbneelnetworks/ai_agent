@@ -1,7 +1,7 @@
 import type { PGlite, Transaction } from "@electric-sql/pglite";
-import type { DocumentChunk } from "../rag/chunker.js";
 import type { LoadedDocument } from "../rag/document-loader.js";
-import { EMBEDDING_DIMENSIONS } from "../rag/embeddings.js";
+import { EMBEDDING_DIMENSIONS } from "../rag/embedding-provider.js";
+import type { DocumentChunk } from "../types/index.js";
 
 export interface VectorSearchResult {
   content: string;

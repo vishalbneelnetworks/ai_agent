@@ -1,12 +1,5 @@
 import type { LoadedDocument } from "./document-loader.js";
-
-export interface DocumentChunk {
-  id: string;
-  index: number;
-  content: string;
-  startOffset: number;
-  endOffset: number;
-}
+import type { DocumentChunk } from "../types/index.js";
 
 const DEFAULT_CHUNK_SIZE = 500;
 const DEFAULT_CHUNK_OVERLAP = 50;

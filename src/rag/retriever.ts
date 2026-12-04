@@ -3,7 +3,7 @@ import {
   type VectorSearchResult,
 } from "../db/rag-repository.js";
 import type { PGlite } from "../db/pglite.js";
-import type { EmbeddingProvider } from "./embeddings.js";
+import type { EmbeddingProvider } from "../types/index.js";
 
 export interface RetrievedChunk {
   content: string;
